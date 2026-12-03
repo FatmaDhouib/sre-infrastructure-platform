@@ -1,0 +1,51 @@
+---
+- name: Configure Nginx load balancer
+  hosts: loadbalancers
+  become: true
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Deploy load balancer configuration
+      ansible.builtin.template:
+        src: templates/nginx-lb.conf.j2
+        dest: /etc/nginx/sites-available/sre-lb
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload Nginx
+
+    - name: Enable load balancer configuration
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/sre-lb
+        dest: /etc/nginx/sites-enabled/sre-lb
+        state: link
+      notify: Reload Nginx
+
+    - name: Remove default Nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload Nginx
+
+    - name: Validate Nginx configuration
+      ansible.builtin.command:
+        cmd: nginx -t
+      changed_when: false
+
+    - name: Ensure Nginx is enabled and running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

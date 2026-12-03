@@ -1,0 +1,37 @@
+---
+- name: Deploy SRE monitoring stack
+  hosts: monitoring
+  become: true
+
+  tasks:
+    - name: Create monitoring deployment directory
+      ansible.builtin.file:
+        path: /opt/sre-monitoring
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy monitoring configuration
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../monitoring/"
+        dest: /opt/sre-monitoring/
+        owner: root
+        group: root
+        mode: preserve
+
+    - name: Validate Docker Compose configuration on monitor
+      ansible.builtin.command:
+        cmd: docker compose config --quiet
+        chdir: /opt/sre-monitoring
+      changed_when: false
+
+    - name: Start Prometheus, Alertmanager, and Grafana
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: /opt/sre-monitoring
+      register: compose_result
+      changed_when: >
+        'Started' in compose_result.stdout or
+        'Created' in compose_result.stdout or
+        'Pulled' in compose_result.stdout

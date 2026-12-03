@@ -1,0 +1,14 @@
+.vagrant/
+*.retry
+.env
+.env.*
+!.env.example
+*secret*
+*password*
+*.pem
+id_rsa
+id_ed25519
+*.log
+*.tmp
+*.swp
+.DS_Store

@@ -1,0 +1,44 @@
+---
+- name: Configure Nginx web servers
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Deploy a unique homepage
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.nginx-debian.html
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Ensure Nginx is enabled and running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+- name: Install Node Exporter on all infrastructure nodes
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install Prometheus Node Exporter
+      ansible.builtin.apt:
+        name: prometheus-node-exporter
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Ensure Node Exporter is enabled and running
+      ansible.builtin.service:
+        name: prometheus-node-exporter
+        state: started
+        enabled: true

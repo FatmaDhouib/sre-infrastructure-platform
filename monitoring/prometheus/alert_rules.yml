@@ -1,0 +1,55 @@
+groups:
+  - name: infrastructure-alerts
+    rules:
+
+      - alert: InstanceDown
+        expr: up{job="node_exporter"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node Exporter is unreachable"
+          description: "Prometheus cannot scrape {{ $labels.instance }}."
+
+      - alert: HighCPU
+        expr: |
+          100 * (
+            1 - avg by (instance) (
+              rate(node_cpu_seconds_total{mode="idle"}[5m])
+            )
+          ) > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage on {{ $labels.instance }} has exceeded 80% for 2 minutes."
+
+      - alert: DiskSpaceLow
+        expr: |
+          100 * (
+            node_filesystem_avail_bytes{
+              mountpoint="/",
+              fstype!~"tmpfs|overlay"
+            }
+            /
+            node_filesystem_size_bytes{
+              mountpoint="/",
+              fstype!~"tmpfs|overlay"
+            }
+          ) < 10
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low disk space"
+          description: "Available disk space on {{ $labels.instance }} root filesystem is below 10%."
+
+      - alert: NginxDown
+        expr: probe_success{job="blackbox_http"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "HTTP service unavailable"
+          description: "HTTP probing failed for {{ $labels.instance }} for at least 30 seconds."
